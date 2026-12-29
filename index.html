@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shree Balaji">
+<meta name="theme-color" content="#4A0E1F">
+<title>Shree Balaji Jewellers, Nandurbar</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--maroon:#4a0e1f;--ivory:#fbf6ea;--accent:#b8892d;--ink:#241a16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font:17px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body.silver{--accent:#8a9199}
+header{background:var(--maroon);color:var(--ivory);text-align:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 10px 12px;border-bottom:5px double #b8892d}
+h1{margin:0;font:700 1.75rem "Cormorant Garamond",Georgia,serif}
+header div{letter-spacing:.15em;color:#e3bd6a}
+main{max-width:460px;margin:auto;padding:12px}
+.card{background:#fff;border:1px solid var(--accent);border-radius:10px;padding:12px;margin-bottom:12px}
+label{display:block;margin-bottom:10px;font-weight:600}
+input,select,button{font:inherit;width:100%;min-height:48px;margin-top:4px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:64px}
+button{cursor:pointer;font-weight:600}
+button.on{background:var(--maroon);color:#fff;border:2px solid var(--accent)}
+#chips{margin-bottom:10px}
+p{display:flex;justify-content:space-between;gap:10px;margin:6px 0;border-bottom:1px dotted var(--accent)}
+.bar{position:sticky;bottom:0;background:var(--maroon);color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:3px solid var(--accent)}
+#t{font-size:1.7rem;font-weight:700}
+.logo{width:56px;height:56px;margin:0 auto 6px;border:3px double #e3bd6a;border-radius:50%;font:700 1.5rem/50px "Cormorant Garamond",Georgia,serif;color:#e3bd6a;letter-spacing:0}
+header{position:relative}#lang{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;width:auto;min-height:32px;margin:0;padding:3px 10px;font-size:.8rem;background:transparent;color:#e3bd6a}
+#wa{background:#14663a;color:#fff;margin-bottom:8px}
+#tabs{padding:6px;border-radius:16px}#tabs button{border:0;margin:0;min-height:60px;font-size:1.25rem}#tabs button::before{content:"• "}#tabs button.on{background:var(--accent);border-radius:12px}
+header{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:10px;text-align:left;padding:calc(env(safe-area-inset-top,0px) + 50px) 8px 12px}.logo{grid-row:span 2;width:48px;height:48px;margin:0;line-height:42px;font-size:1.3rem;text-align:center}h1{font-size:clamp(1.25rem,6.4vw,1.75rem)}
+header{justify-content:center;text-align:center}
+</style>
+</head>
+<body>
+<header><div class="logo">SB</div><h1>Shree Balaji Jewellers</h1><div>Nandurbar</div><button id="lang">मराठी</button></header>
+<main>
+<div id="tabs" class="row card"><button id="gold">Gold</button><button id="silver">Silver</button></div>
+<div class="card"><p><b>Today’s rates</b><span id="date"></span></p>
+<label>Gold rate (₹ per 10 g)<input id="gr" type="number" min="0" inputmode="decimal"></label>
+<label>Silver rate (₹ per kg)<input id="sr" type="number" min="0" inputmode="decimal"></label></div>
+<div class="card">
+<div class="row" id="chips"></div>
+<label>Purity % (editable)<input id="pur" type="number" min="0" max="100" step="0.01" inputmode="decimal"></label>
+<label>Weight (grams)<input id="wt" type="number" min="0" step="0.001" inputmode="decimal"></label>
+<div class="row">
+<label>Making charge<input id="mk" type="number" min="0" inputmode="decimal"></label>
+<label>Type<select id="mt"><option value="pct">%</option><option value="gm">₹ per gram</option><option value="flat">Fixed ₹</option></select></label></div>
+<label>GST %<input id="gst" type="number" min="0" value="3" inputmode="decimal"></label>
+</div>
+<div class="card"><p>Rate per gram<span id="er"></span></p><p>Purity<span id="ep"></span></p><p>Weight<span id="ew"></span></p><p>Metal value<span id="v"></span></p><p>Making charge<span id="m"></span></p><p>GST<span id="g"></span></p><p style="font-size:1.5rem;font-weight:700;color:var(--maroon)"><span>Total</span><span id="t2"></span></p></div>
+<button id="wa">Share on WhatsApp</button><button id="new">New customer</button>
+</main>
+<div class="bar"><span>Total</span><span id="t"></span></div>
+<script>
+const $=id=>document.getElementById(id);
+const metals={gold:[["24K",99.5],["22K",92],["20K",84],["18K",78]],silver:[["92",92]]};
+let metal="gold";
+const saved={};
+const money=n=>"₹"+n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+function calc(){
+ const w=num("wt"),rate=metal==="gold"?num("gr")/10:num("sr")/1000;
+ const v=rate*Math.min(100,num("pur"))/100*w,t=$("mt").value;
+ const m=t==="pct"?v*num("mk")/100:t==="gm"?w*num("mk"):w?num("mk"):0;
+ const g=(v+m)*num("gst")/100;
+ $("v").textContent=money(v);$("m").textContent=money(m);$("g").textContent=money(g);$("t").textContent=money(v+m+g);
+ $("t2").textContent=$("t").textContent;
+ $("er").textContent=money(rate);$("ep").textContent=Math.min(100,num("pur"))+"%";$("ew").textContent=w+" g";
+ [...$("chips").children].forEach(b=>b.className=+b.dataset.p===num("pur")?"on":"");
+}
+function pick(x){
+ if($("chips").children.length)saved[metal]=["pur","wt","mk","mt"].map(i=>$(i).value);
+ metal=x;document.body.className=x;
+ $("gr").parentNode.hidden=x!=="gold";$("sr").parentNode.hidden=x!=="silver";
+ $("gold").className=x==="gold"?"on":"";$("silver").className=x==="silver"?"on":"";
+ $("chips").innerHTML=metals[x].map(([n,p])=>`<button data-p="${p}">${n}</button>`).join("");
+ $("pur").value=metals[x][x==="gold"?1:0][1];
+ const k=saved[x]||[$("pur").value,"","","pct"];["pur","wt","mk","mt"].forEach((i,n)=>$(i).value=k[n]);calc();
+}
+$("chips").onclick=e=>{if(e.target.dataset.p){$("pur").value=e.target.dataset.p;calc()}};
+$("gold").onclick=()=>pick("gold");$("silver").onclick=()=>pick("silver");
+["gr","sr"].forEach(id=>{try{$(id).value=localStorage.getItem(id)||""}catch(e){}});
+document.addEventListener("input",e=>{if(e.target.id==="gr"||e.target.id==="sr"){try{localStorage.setItem(e.target.id,e.target.value)}catch(x){}}calc()});
+$("new").onclick=()=>{$("chips").innerHTML="";delete saved.gold;delete saved.silver;pick(metal)};
+$("date").textContent=new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const words={"Today’s rates":"आजचे भाव","Gold rate (₹ per 10 g)":"सोन्याचा भाव (₹ प्रति 10 ग्रॅम)","Silver rate (₹ per kg)":"चांदीचा भाव (₹ प्रति किलो)","Gold":"सोने","Silver":"चांदी","Purity % (editable)":"शुद्धता % (बदलता येते)","Weight (grams)":"वजन (ग्रॅम)","Making charge":"घडणावळ","Type":"प्रकार","₹ per gram":"₹ प्रति ग्रॅम","Fixed ₹":"ठराविक ₹","GST %":"GST %","Rate per gram":"प्रति ग्रॅम भाव","Purity":"शुद्धता","Weight":"वजन","Metal value":"धातूची किंमत","GST":"GST","Total":"एकूण","Share on WhatsApp":"WhatsApp वर पाठवा","New customer":"नवीन ग्राहक"};
+const nodes=[],walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walk.nextNode()){const n=walk.currentNode,k=n.textContent.trim();if(words[k]&&n.parentNode.tagName!=="SCRIPT")nodes.push([n,k])}
+let mr=false;
+function setLang(x){mr=x;nodes.forEach(([n,k])=>n.textContent=mr?words[k]:k);$("lang").textContent=mr?"English":"मराठी";document.documentElement.lang=mr?"mr":"en";try{localStorage.setItem("mr",mr?"1":"")}catch(e){}}
+$("lang").onclick=()=>setLang(!mr);
+$("wa").onclick=()=>{
+ const L=k=>mr?words[k]:k,line=(k,id)=>L(k)+": "+$(id).textContent;
+ const text=["Shree Balaji Jewellers, Nandurbar",$("date").textContent,L(metal==="gold"?"Gold":"Silver"),line("Rate per gram","er"),line("Purity","ep"),line("Weight","ew"),line("Metal value","v"),line("Making charge","m"),line("GST","g"),line("Total","t")].join("\n");
+ window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+};
+pick("gold");
+try{if(localStorage.getItem("mr"))setLang(true)}catch(e){}
+</script>
+</body>
+</html>
